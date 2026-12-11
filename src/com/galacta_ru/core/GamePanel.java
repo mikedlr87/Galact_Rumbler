@@ -161,7 +161,7 @@ public class GamePanel extends JPanel {
 
         g2.setColor(Color.CYAN);
         g2.setFont(new Font("Monospaced", Font.BOLD, 42));
-        String title = "NIVELES COMPLETADOS";
+        String title = "GANASTE WAOS!!!";
         int tw = g2.getFontMetrics().stringWidth(title);
         g2.drawString(title, (getWidth() - tw) / 2, getHeight() / 2 - 45);
 

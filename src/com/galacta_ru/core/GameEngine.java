@@ -48,12 +48,16 @@ public class GameEngine implements Runnable {
         this.waveManager = new WaveManager();
         this.collisionSystem = new CollisionSystem();
 
+        soundManager.loadMusic("/sounds/bgm.wav");
         soundManager.loadSound("shoot", "/sounds/shoot.wav");
         soundManager.loadSound("explosion", "/sounds/explosion.wav");
         soundManager.loadSound("wave_clear", "/sounds/wave_clear.wav");
+        soundManager.loadSound("death", "/sounds/death.wav");
+        soundManager.loadSound("victory", "/sounds/victory.wav");
 
         resetMatch();
         state = GameState.MENU;
+        soundManager.stopMusic();
     }
 
     public void start() {
@@ -67,12 +71,14 @@ public class GameEngine implements Runnable {
 
     public void stop() {
         running = false;
+        soundManager.stopMusic();
     }
 
     public void startNewGame() {
         synchronized (stateLock) {
             resetMatch();
             state = GameState.PLAYING;
+            soundManager.restartMusic();
         }
     }
 
@@ -86,7 +92,6 @@ public class GameEngine implements Runnable {
         projectiles.clear();
         powerUps.clear();
 
-        
         player = new Player(width / 2.0 - 20, height - 70, 40, 32, 320.0, width, height);
         spawnCurrentWave();
     }
@@ -125,8 +130,10 @@ public class GameEngine implements Runnable {
             if (input.consumePauseJustToggled()) {
                 if (state == GameState.PLAYING) {
                     state = GameState.PAUSED;
+                    soundManager.pauseMusic();
                 } else if (state == GameState.PAUSED) {
                     state = GameState.PLAYING;
+                    soundManager.loopMusic();
                 }
             }
 
@@ -134,6 +141,7 @@ public class GameEngine implements Runnable {
                 if (input.consumeEnterJustPressed()) {
                     resetMatch();
                     state = GameState.PLAYING;
+                    soundManager.restartMusic();
                 }
                 return;
             }
@@ -142,6 +150,7 @@ public class GameEngine implements Runnable {
                 if (input.consumeEnterJustPressed()) {
                     resetMatch();
                     state = GameState.PLAYING;
+                    soundManager.restartMusic();
                 }
                 return;
             }
@@ -150,11 +159,14 @@ public class GameEngine implements Runnable {
                 return;
             }
 
-            
+           
+            soundManager.loopMusic();
             player.update(dt, input);
+
             if (input.isShootPressed() && player.canShoot()) {
                 player.triggerShotCooldown();
                 soundManager.play("shoot");
+
                 double px = player.getCenterX() - 3;
                 double py = player.getY() - 10;
 
@@ -183,7 +195,7 @@ public class GameEngine implements Runnable {
                 e.update(dt, width);
             }
 
-            
+      
             enemyShootTimer += dt;
             double shootInterval = Math.max(0.45, 1.35 - (waveManager.getCurrentLevel() - 1) * 0.25 - (waveManager.getWaveInLevel() - 1) * 0.1);
             if (enemyShootTimer >= shootInterval) {
@@ -191,7 +203,7 @@ public class GameEngine implements Runnable {
                 triggerEnemyShot();
             }
 
-            
+         
             Iterator<Projectile> projIt = projectiles.iterator();
             while (projIt.hasNext()) {
                 Projectile p = projIt.next();
@@ -201,7 +213,7 @@ public class GameEngine implements Runnable {
                 }
             }
 
-           
+      
             Iterator<PowerUp> puIt = powerUps.iterator();
             while (puIt.hasNext()) {
                 PowerUp pu = puIt.next();
@@ -211,7 +223,7 @@ public class GameEngine implements Runnable {
                 }
             }
 
-            
+        
             collisionSystem.resolveCollisions(
                     player,
                     lilEnemies,
@@ -224,24 +236,28 @@ public class GameEngine implements Runnable {
                     random
             );
 
-         
+      
             lilEnemies.removeIf(e -> !e.isActive());
             medEnemies.removeIf(e -> !e.isActive());
             bossEnemies.removeIf(e -> !e.isActive());
 
-           
+         
             if (!player.isActive() || scoreManager.getLives() <= 0) {
                 state = GameState.GAME_OVER;
+                soundManager.stopMusic();
+                soundManager.play("death");
                 return;
             }
 
-            
+      
             if (lilEnemies.isEmpty() && medEnemies.isEmpty() && bossEnemies.isEmpty()) {
-                soundManager.play("wave_clear");
                 boolean campaignCompleted = waveManager.advance();
                 if (campaignCompleted) {
                     state = GameState.VICTORY;
+                    soundManager.stopMusic();
+                    soundManager.play("victory");
                 } else {
+                    soundManager.play("wave_clear");
                     spawnCurrentWave();
                 }
             }
