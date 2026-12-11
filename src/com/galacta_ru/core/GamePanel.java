@@ -133,7 +133,7 @@ public class GamePanel extends JPanel {
             return;
         }
 
-        // Respaldo visual con scroll continuo si aún no hay bg_levelX.png
+        
         Color tint = switch (levelIdx) {
             case 0 -> new Color(26, 10, 32);
             case 1 -> new Color(8, 22, 42);

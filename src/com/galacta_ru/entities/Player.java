@@ -88,6 +88,10 @@ public class Player extends GameObject {
         return tripleShotTimer > 0.0;
     }
 
+    public double getTripleShotTimer() {
+        return tripleShotTimer;
+    }
+
     public void activateTripleShot(double durationSeconds) {
         tripleShotTimer = Math.max(tripleShotTimer, durationSeconds);
     }
@@ -96,8 +100,11 @@ public class Player extends GameObject {
         return quintupleShotTimer > 0.0;
     }
 
+    public double getQuintupleShotTimer() {
+        return quintupleShotTimer;
+    }
+
     public void activateQuintupleShot(double durationSeconds) {
-        tripleShotTimer = Math.max(tripleShotTimer, durationSeconds);
         quintupleShotTimer = Math.max(quintupleShotTimer, durationSeconds);
     }
 

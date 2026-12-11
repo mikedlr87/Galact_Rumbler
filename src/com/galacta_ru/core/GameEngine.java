@@ -10,7 +10,6 @@ import com.galacta_ru.game.CollisionSystem;
 import com.galacta_ru.game.GameState;
 import com.galacta_ru.game.ScoreManager;
 import com.galacta_ru.game.WaveManager;
-
 import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -25,6 +24,7 @@ public class GameEngine implements Runnable {
     private final ScoreManager scoreManager;
     private final WaveManager waveManager;
     private final CollisionSystem collisionSystem;
+    private final Object stateLock = new Object();
 
     private GameState state = GameState.MENU;
     private Player player;
@@ -70,20 +70,24 @@ public class GameEngine implements Runnable {
     }
 
     public void startNewGame() {
-        resetMatch();
-        state = GameState.PLAYING;
+        synchronized (stateLock) {
+            resetMatch();
+            state = GameState.PLAYING;
+        }
     }
 
     private void resetMatch() {
         scoreManager.reset();
         waveManager.reset();
+        enemyShootTimer = 0.0;
         lilEnemies.clear();
         medEnemies.clear();
         bossEnemies.clear();
         projectiles.clear();
         powerUps.clear();
 
-        player = new Player(width / 2.0 - 20, height - 70, 40, 32, 320.0, width);
+        
+        player = new Player(width / 2.0 - 20, height - 70, 40, 32, 320.0, width, height);
         spawnCurrentWave();
     }
 
@@ -117,113 +121,130 @@ public class GameEngine implements Runnable {
     }
 
     public void update(double dt) {
-        if (input.consumePauseJustToggled()) {
-            if (state == GameState.PLAYING) {
-                state = GameState.PAUSED;
-            } else if (state == GameState.PAUSED) {
-                state = GameState.PLAYING;
+        synchronized (stateLock) {
+            if (input.consumePauseJustToggled()) {
+                if (state == GameState.PLAYING) {
+                    state = GameState.PAUSED;
+                } else if (state == GameState.PAUSED) {
+                    state = GameState.PLAYING;
+                }
             }
-        }
 
-        if (state == GameState.MENU) {
-            if (input.consumeEnterJustPressed()) {
-                startNewGame();
+            if (state == GameState.MENU) {
+                if (input.consumeEnterJustPressed()) {
+                    resetMatch();
+                    state = GameState.PLAYING;
+                }
+                return;
             }
-            return;
-        }
 
-        if (state == GameState.GAME_OVER) {
-            if (input.consumeEnterJustPressed()) {
-                startNewGame();
+            if (state == GameState.GAME_OVER || state == GameState.VICTORY) {
+                if (input.consumeEnterJustPressed()) {
+                    resetMatch();
+                    state = GameState.PLAYING;
+                }
+                return;
             }
-            return;
-        }
 
-        if (state == GameState.PAUSED) {
-            return;
-        }
-
-        // Estado PLAYING
-        player.update(dt, input);
-        if (input.isShootPressed() && player.canShoot()) {
-            player.triggerShotCooldown();
-            soundManager.play("shoot");
-            if (player.hasTripleShot()) {
-                projectiles.add(new Projectile(player.getCenterX() - 3, player.getY() - 10, 6, 14, -520, 0, true));
-                projectiles.add(new Projectile(player.getCenterX() - 3, player.getY() - 10, 6, 14, -500, -110, true));
-                projectiles.add(new Projectile(player.getCenterX() - 3, player.getY() - 10, 6, 14, -500, 110, true));
-            } else {
-                projectiles.add(new Projectile(player.getCenterX() - 3, player.getY() - 10, 6, 14, -520, 0, true));
+            if (state == GameState.PAUSED) {
+                return;
             }
-        }
 
-        for (LilEnemy e : lilEnemies) {
-            e.update(dt, width);
-        }
-        for (MedEnemy e : medEnemies) {
-            e.update(dt, width);
-        }
-        for (BossEnemy e : bossEnemies) {
-            e.update(dt, width);
-        }
+            
+            player.update(dt, input);
+            if (input.isShootPressed() && player.canShoot()) {
+                player.triggerShotCooldown();
+                soundManager.play("shoot");
+                double px = player.getCenterX() - 3;
+                double py = player.getY() - 10;
 
-        // Disparos enemigos periódicos
-        enemyShootTimer += dt;
-        double shootInterval = Math.max(0.45, 1.35 - (waveManager.getCurrentWave() * 0.08));
-        if (enemyShootTimer >= shootInterval) {
-            enemyShootTimer = 0.0;
-            triggerEnemyShot();
-        }
-
-        // Actualizar proyectiles y limpiar fuera de pantalla
-        Iterator<Projectile> projIt = projectiles.iterator();
-        while (projIt.hasNext()) {
-            Projectile p = projIt.next();
-            p.update(dt);
-            if (!p.isActive() || p.getY() < -30 || p.getY() > height + 30) {
-                projIt.remove();
+                if (player.hasQuintupleShot()) {
+                    projectiles.add(new Projectile(px, py, 6, 14, -520, 0, true));
+                    projectiles.add(new Projectile(px, py, 6, 14, -510, -90, true));
+                    projectiles.add(new Projectile(px, py, 6, 14, -510, 90, true));
+                    projectiles.add(new Projectile(px, py, 6, 14, -490, -180, true));
+                    projectiles.add(new Projectile(px, py, 6, 14, -490, 180, true));
+                } else if (player.hasTripleShot()) {
+                    projectiles.add(new Projectile(px, py, 6, 14, -520, 0, true));
+                    projectiles.add(new Projectile(px, py, 6, 14, -500, -110, true));
+                    projectiles.add(new Projectile(px, py, 6, 14, -500, 110, true));
+                } else {
+                    projectiles.add(new Projectile(px, py, 6, 14, -520, 0, true));
+                }
             }
-        }
 
-        // Actualizar power-ups
-        Iterator<PowerUp> puIt = powerUps.iterator();
-        while (puIt.hasNext()) {
-            PowerUp pu = puIt.next();
-            pu.update(dt);
-            if (!pu.isActive() || pu.getY() > height + 30) {
-                puIt.remove();
+            for (LilEnemy e : lilEnemies) {
+                e.update(dt, width);
             }
-        }
+            for (MedEnemy e : medEnemies) {
+                e.update(dt, width);
+            }
+            for (BossEnemy e : bossEnemies) {
+                e.update(dt, width);
+            }
 
-        // Colisiones
-        collisionSystem.resolveCollisions(
-                player,
-                lilEnemies,
-                medEnemies,
-                bossEnemies,
-                projectiles,
-                powerUps,
-                scoreManager,
-                soundManager,
-                random
-        );
+            
+            enemyShootTimer += dt;
+            double shootInterval = Math.max(0.45, 1.35 - (waveManager.getCurrentLevel() - 1) * 0.25 - (waveManager.getWaveInLevel() - 1) * 0.1);
+            if (enemyShootTimer >= shootInterval) {
+                enemyShootTimer = 0.0;
+                triggerEnemyShot();
+            }
 
-        // Limpiar enemigos inactivos
-        lilEnemies.removeIf(e -> !e.isActive());
-        medEnemies.removeIf(e -> !e.isActive());
-        bossEnemies.removeIf(e -> !e.isActive());
+            
+            Iterator<Projectile> projIt = projectiles.iterator();
+            while (projIt.hasNext()) {
+                Projectile p = projIt.next();
+                p.update(dt);
+                if (!p.isActive() || p.getY() < -30 || p.getY() > height + 30) {
+                    projIt.remove();
+                }
+            }
 
-        // Verificar derrota
-        if (!player.isActive() || scoreManager.getLives() <= 0) {
-            state = GameState.GAME_OVER;
-            return;
-        }
+           
+            Iterator<PowerUp> puIt = powerUps.iterator();
+            while (puIt.hasNext()) {
+                PowerUp pu = puIt.next();
+                pu.update(dt);
+                if (!pu.isActive() || pu.getY() > height + 30) {
+                    puIt.remove();
+                }
+            }
 
-        // Verificar siguiente oleada
-        if (lilEnemies.isEmpty() && medEnemies.isEmpty() && bossEnemies.isEmpty()) {
-            soundManager.play("wave_clear");
-            waveManager.advanceWave();
-            spawnCurrentWave();
+            
+            collisionSystem.resolveCollisions(
+                    player,
+                    lilEnemies,
+                    medEnemies,
+                    bossEnemies,
+                    projectiles,
+                    powerUps,
+                    scoreManager,
+                    soundManager,
+                    random
+            );
+
+         
+            lilEnemies.removeIf(e -> !e.isActive());
+            medEnemies.removeIf(e -> !e.isActive());
+            bossEnemies.removeIf(e -> !e.isActive());
+
+           
+            if (!player.isActive() || scoreManager.getLives() <= 0) {
+                state = GameState.GAME_OVER;
+                return;
+            }
+
+            
+            if (lilEnemies.isEmpty() && medEnemies.isEmpty() && bossEnemies.isEmpty()) {
+                soundManager.play("wave_clear");
+                boolean campaignCompleted = waveManager.advance();
+                if (campaignCompleted) {
+                    state = GameState.VICTORY;
+                } else {
+                    spawnCurrentWave();
+                }
+            }
         }
     }
 
@@ -246,32 +267,36 @@ public class GameEngine implements Runnable {
     }
 
     public void render(Graphics2D g2) {
-        if (state == GameState.MENU) {
-            return;
-        }
+        synchronized (stateLock) {
+            if (state == GameState.MENU) {
+                return;
+            }
 
-        for (PowerUp pu : powerUps) {
-            pu.render(g2);
-        }
-        for (LilEnemy e : lilEnemies) {
-            e.render(g2);
-        }
-        for (MedEnemy e : medEnemies) {
-            e.render(g2);
-        }
-        for (BossEnemy e : bossEnemies) {
-            e.render(g2);
-        }
-        if (player.isActive()) {
-            player.render(g2);
-        }
-        for (Projectile p : projectiles) {
-            p.render(g2);
+            for (PowerUp pu : powerUps) {
+                pu.render(g2);
+            }
+            for (LilEnemy e : lilEnemies) {
+                e.render(g2);
+            }
+            for (MedEnemy e : medEnemies) {
+                e.render(g2);
+            }
+            for (BossEnemy e : bossEnemies) {
+                e.render(g2);
+            }
+            if (player != null && player.isActive()) {
+                player.render(g2);
+            }
+            for (Projectile p : projectiles) {
+                p.render(g2);
+            }
         }
     }
 
     public GameState getState() {
-        return state;
+        synchronized (stateLock) {
+            return state;
+        }
     }
 
     public ScoreManager getScoreManager() {
