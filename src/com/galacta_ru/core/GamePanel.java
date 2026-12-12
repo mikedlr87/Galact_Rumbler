@@ -135,7 +135,6 @@ public class GamePanel extends JPanel {
             return;
         }
 
-        
         Color tint = switch (levelIdx) {
             case 0 -> new Color(26, 10, 32);
             case 1 -> new Color(8, 22, 42);
@@ -165,18 +164,18 @@ public class GamePanel extends JPanel {
         g2.setFont(new Font("Monospaced", Font.BOLD, 42));
         String title = "GANASTE WAOS!!!";
         int tw = g2.getFontMetrics().stringWidth(title);
-        g2.drawString(title, (getWidth() - tw) / 2, getHeight() / 2 - 45);
+        g2.drawString(title, (getWidth() - tw) / 2, getHeight() / 2 - 95);
 
         g2.setColor(Color.WHITE);
         g2.setFont(new Font("Monospaced", Font.BOLD, 20));
         String pts = "PUNTUACION FINAL: " + engine.getScoreManager().getScore();
         int pw = g2.getFontMetrics().stringWidth(pts);
-        g2.drawString(pts, (getWidth() - pw) / 2, getHeight() / 2 + 5);
+        g2.drawString(pts, (getWidth() - pw) / 2, getHeight() / 2 - 55);
 
         g2.setColor(Color.YELLOW);
         g2.setFont(new Font("Monospaced", Font.BOLD, 20));
         String retry = "PRESIONA ENTER PARA JUGAR DE NUEVO";
         int rw = g2.getFontMetrics().stringWidth(retry);
-        g2.drawString(retry, (getWidth() - rw) / 2, getHeight() / 2 + 55);
+        g2.drawString(retry, (getWidth() - rw) / 2, getHeight() / 2 + 105);
     }
 }

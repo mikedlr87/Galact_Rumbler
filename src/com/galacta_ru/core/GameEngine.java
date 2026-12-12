@@ -38,6 +38,7 @@ public class GameEngine implements Runnable {
     private Thread gameThread;
     private volatile boolean running = false;
     private double enemyShootTimer = 0.0;
+    private boolean matchScoreRecorded = false;
 
     public GameEngine(int width, int height, InputHandler input) {
         this.width = width;
@@ -86,6 +87,7 @@ public class GameEngine implements Runnable {
         scoreManager.reset();
         waveManager.reset();
         enemyShootTimer = 0.0;
+        matchScoreRecorded = false;
         lilEnemies.clear();
         medEnemies.clear();
         bossEnemies.clear();
@@ -155,7 +157,6 @@ public class GameEngine implements Runnable {
                 return;
             }
 
-           
             soundManager.loopMusic();
             player.update(dt, input);
 
@@ -191,7 +192,6 @@ public class GameEngine implements Runnable {
                 e.update(dt, width);
             }
 
-      
             enemyShootTimer += dt;
             double shootInterval = Math.max(0.45, 1.35 - (waveManager.getCurrentLevel() - 1) * 0.25 - (waveManager.getWaveInLevel() - 1) * 0.1);
             if (enemyShootTimer >= shootInterval) {
@@ -199,7 +199,6 @@ public class GameEngine implements Runnable {
                 triggerEnemyShot();
             }
 
-         
             Iterator<Projectile> projIt = projectiles.iterator();
             while (projIt.hasNext()) {
                 Projectile p = projIt.next();
@@ -209,7 +208,6 @@ public class GameEngine implements Runnable {
                 }
             }
 
-      
             Iterator<PowerUp> puIt = powerUps.iterator();
             while (puIt.hasNext()) {
                 PowerUp pu = puIt.next();
@@ -219,7 +217,6 @@ public class GameEngine implements Runnable {
                 }
             }
 
-        
             collisionSystem.resolveCollisions(
                     player,
                     lilEnemies,
@@ -232,24 +229,29 @@ public class GameEngine implements Runnable {
                     random
             );
 
-      
             lilEnemies.removeIf(e -> !e.isActive());
             medEnemies.removeIf(e -> !e.isActive());
             bossEnemies.removeIf(e -> !e.isActive());
 
-         
             if (!player.isActive() || scoreManager.getLives() <= 0) {
                 state = GameState.GAME_OVER;
+                if (!matchScoreRecorded) {
+                    matchScoreRecorded = true;
+                    scoreManager.recordMatchScore("JUGADOR", waveManager.getCurrentLevel());
+                }
                 soundManager.stopMusic();
                 soundManager.play("death");
                 return;
             }
 
-      
             if (lilEnemies.isEmpty() && medEnemies.isEmpty() && bossEnemies.isEmpty()) {
                 boolean campaignCompleted = waveManager.advance();
                 if (campaignCompleted) {
                     state = GameState.VICTORY;
+                    if (!matchScoreRecorded) {
+                        matchScoreRecorded = true;
+                        scoreManager.recordMatchScore("JUGADOR", waveManager.getCurrentLevel());
+                    }
                     soundManager.stopMusic();
                     soundManager.play("victory");
                 } else {
