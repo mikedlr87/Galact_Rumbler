@@ -117,11 +117,7 @@ public class GameEngine implements Runnable {
                 delta--;
             }
 
-            try {
-                Thread.sleep(2);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
+            java.util.concurrent.locks.LockSupport.parkNanos(2_000_000L);
         }
     }
 

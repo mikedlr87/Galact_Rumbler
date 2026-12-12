@@ -105,18 +105,20 @@ public class GamePanel extends JPanel {
         engine.render(g2);
         hudRenderer.render(g2, engine.getScoreManager(), engine.getWaveManager(), getWidth());
 
-        if (state == GameState.PAUSED) {
-            g2.setColor(new Color(0, 0, 0, 150));
-            g2.fillRect(0, 0, getWidth(), getHeight());
-            g2.setColor(Color.YELLOW);
-            g2.setFont(new Font("Monospaced", Font.BOLD, 36));
-            String msg = "PAUSA (P / ESC)";
-            int msgWidth = g2.getFontMetrics().stringWidth(msg);
-            g2.drawString(msg, (getWidth() - msgWidth) / 2, getHeight() / 2);
-        } else if (state == GameState.GAME_OVER) {
-            gameOverScreen.render(g2, engine.getScoreManager(), getWidth(), getHeight());
-        } else if (state == GameState.VICTORY) {
-            renderVictoryOverlay(g2);
+        if (null != state) switch (state) {
+            case PAUSED -> {
+                g2.setColor(new Color(0, 0, 0, 150));
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.setColor(Color.YELLOW);
+                g2.setFont(new Font("Monospaced", Font.BOLD, 36));
+                String msg = "PAUSA (P / ESC)";
+                int msgWidth = g2.getFontMetrics().stringWidth(msg);
+                g2.drawString(msg, (getWidth() - msgWidth) / 2, getHeight() / 2);
+            }
+            case GAME_OVER -> gameOverScreen.render(g2, engine.getScoreManager(), getWidth(), getHeight());
+            case VICTORY -> renderVictoryOverlay(g2);
+            default -> {
+            }
         }
     }
 

@@ -23,46 +23,40 @@ public class InputHandler implements KeyListener {
     @Override
     public void keyPressed(KeyEvent e) {
         int code = e.getKeyCode();
-        if (code == KeyEvent.VK_LEFT || code == KeyEvent.VK_A) {
-            leftPressed = true;
-        } else if (code == KeyEvent.VK_RIGHT || code == KeyEvent.VK_D) {
-            rightPressed = true;
-        } else if (code == KeyEvent.VK_UP || code == KeyEvent.VK_W) {
-            upPressed = true;
-        } else if (code == KeyEvent.VK_DOWN || code == KeyEvent.VK_S) {
-            downPressed = true;
-        } else if (code == KeyEvent.VK_SPACE) {
-            shootPressed = true;
-        } else if (code == KeyEvent.VK_ENTER) {
-            if (!enterPressed) {
-                enterJustPressed = true;
+        switch (code) {
+            case KeyEvent.VK_LEFT, KeyEvent.VK_A -> leftPressed = true;
+            case KeyEvent.VK_RIGHT, KeyEvent.VK_D -> rightPressed = true;
+            case KeyEvent.VK_UP, KeyEvent.VK_W -> upPressed = true;
+            case KeyEvent.VK_DOWN, KeyEvent.VK_S -> downPressed = true;
+            case KeyEvent.VK_SPACE -> shootPressed = true;
+            case KeyEvent.VK_ENTER -> {
+                if (!enterPressed) {
+                    enterJustPressed = true;
+                }   enterPressed = true;
             }
-            enterPressed = true;
-        } else if (code == KeyEvent.VK_P || code == KeyEvent.VK_ESCAPE) {
-            if (!pausePressed) {
-                pauseJustToggled = true;
+            case KeyEvent.VK_P, KeyEvent.VK_ESCAPE -> {
+                if (!pausePressed) {
+                    pauseJustToggled = true;
+                }   pausePressed = true;
             }
-            pausePressed = true;
+            default -> {
+            }
         }
     }
 
     @Override
     public void keyReleased(KeyEvent e) {
         int code = e.getKeyCode();
-        if (code == KeyEvent.VK_LEFT || code == KeyEvent.VK_A) {
-            leftPressed = false;
-        } else if (code == KeyEvent.VK_RIGHT || code == KeyEvent.VK_D) {
-            rightPressed = false;
-        } else if (code == KeyEvent.VK_UP || code == KeyEvent.VK_W) {
-            upPressed = false;
-        } else if (code == KeyEvent.VK_DOWN || code == KeyEvent.VK_S) {
-            downPressed = false;
-        } else if (code == KeyEvent.VK_SPACE) {
-            shootPressed = false;
-        } else if (code == KeyEvent.VK_ENTER) {
-            enterPressed = false;
-        } else if (code == KeyEvent.VK_P || code == KeyEvent.VK_ESCAPE) {
-            pausePressed = false;
+        switch (code) {
+            case KeyEvent.VK_LEFT, KeyEvent.VK_A -> leftPressed = false;
+            case KeyEvent.VK_RIGHT, KeyEvent.VK_D -> rightPressed = false;
+            case KeyEvent.VK_UP, KeyEvent.VK_W -> upPressed = false;
+            case KeyEvent.VK_DOWN, KeyEvent.VK_S -> downPressed = false;
+            case KeyEvent.VK_SPACE -> shootPressed = false;
+            case KeyEvent.VK_ENTER -> enterPressed = false;
+            case KeyEvent.VK_P, KeyEvent.VK_ESCAPE -> pausePressed = false;
+            default -> {
+            }
         }
     }
 
