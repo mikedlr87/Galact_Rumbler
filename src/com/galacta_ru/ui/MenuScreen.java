@@ -14,7 +14,7 @@ public class MenuScreen {
 
         g2.setColor(Color.WHITE);
         g2.setFont(new Font("Monospaced", Font.PLAIN, 18));
-        String controls = "Mover: A/D o Flechas  |  Disparar: ESPACIO  |  Pausa: P";
+        String controls = "Movimiento: WASD o Flechas  |  Disparar: ESPACIO  |  Pausa: P";
         int ctrlW = g2.getFontMetrics().stringWidth(controls);
         g2.drawString(controls, (width - ctrlW) / 2, height / 2 + 5);
 
